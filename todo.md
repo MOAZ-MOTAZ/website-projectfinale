@@ -8,4 +8,4 @@
 - [x] Improve accessibility: semantics, focus states, reduced motion, and mobile targets
 - [x] Optimize motion and canvas effects for smooth low-power-device performance
 - [x] Build and run targeted checks; verify preview and deployment-safe output
-- [ ] Save a checkpoint after the redesign is validated
+- [x] Save a checkpoint after the redesign is validated
