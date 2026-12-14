@@ -1,147 +1,130 @@
-import { useState, useEffect } from "react";
-
+import { useEffect, useMemo, useRef, useState } from "react";
+import { navigateTo } from "../lib/navigation";
 import "../styles/teaser.css";
+
+type Countdown = {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+};
+
+const ZERO_COUNTDOWN: Countdown = { days: 0, hours: 0, minutes: 0, seconds: 0 };
+
+function getCountdown(milliseconds: number): Countdown {
+  return {
+    days: Math.floor(milliseconds / (1000 * 60 * 60 * 24)),
+    hours: Math.floor((milliseconds / (1000 * 60 * 60)) % 24),
+    minutes: Math.floor((milliseconds / (1000 * 60)) % 60),
+    seconds: Math.floor((milliseconds / 1000) % 60),
+  };
+}
 
 export default function Teaser() {
   const [showDetails, setShowDetails] = useState(false);
-  const [countdown, setCountdown] = useState({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
-  // Generate random unlock time between 11 PM Apr 28 and 1:30 AM Apr 29, 2026
-  const [targetDate] = useState(() => {
-    const unlockDate = new Date('2026-04-29T00:00:00Z');
-    // Random time between 11 PM (23:00) and 1:30 AM (01:30) next day
-    // Avoid exactly 12 AM (00:00) and 11:59 PM (23:59)
-    const minHour = 23; // 11 PM
-    const maxHour = 1; // 1 AM next day
-    
-    let randomHour = Math.random() < 0.5 ? 
-      minHour + Math.random() * 1 : // 11 PM - 12 AM
-      maxHour + Math.random() * 0.5; // 12 AM - 1:30 AM
-    
-    // Avoid exactly 12 AM and 11:59 PM
-    if (randomHour >= 23.98) randomHour = 23.5;
-    if (randomHour >= 24) randomHour = 0.5;
-    
-    const targetTime = new Date('2026-04-28T23:00:00Z').getTime() + (randomHour * 60 * 60 * 1000);
-    return targetTime;
-  });
-
-
+  const [isUnlocking, setIsUnlocking] = useState(false);
+  const [countdown, setCountdown] = useState<Countdown>(ZERO_COUNTDOWN);
+  const redirectedRef = useRef(false);
+  const targetDate = useMemo(() => new Date("2026-04-29T00:30:00Z").getTime(), []);
 
   useEffect(() => {
     const calculateCountdown = () => {
-      const now = new Date().getTime();
-      const difference = targetDate - now;
+      const difference = targetDate - Date.now();
 
-      if (difference > 0) {
-        setCountdown({
-          days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-          hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-          minutes: Math.floor((difference / 1000 / 60) % 60),
-          seconds: Math.floor((difference / 1000) % 60),
-        });
-      } else {
-        // When countdown reaches zero, redirect to home page
-        window.location.href = '/home';
+      if (difference <= 0) {
+        setCountdown(ZERO_COUNTDOWN);
+        if (!redirectedRef.current) {
+          redirectedRef.current = true;
+          setIsUnlocking(true);
+          window.setTimeout(() => navigateTo("/home"), 850);
+        }
+        return;
       }
+
+      setCountdown(getCountdown(difference));
     };
 
     calculateCountdown();
-    const timer = setInterval(calculateCountdown, 1000);
-
-    return () => clearInterval(timer);
+    const timer = window.setInterval(calculateCountdown, 1000);
+    return () => window.clearInterval(timer);
   }, [targetDate]);
 
+  const countdownParts = [
+    [countdown.days, "days"],
+    [countdown.hours, "hours"],
+    [countdown.minutes, "minutes"],
+    [countdown.seconds, "seconds"],
+  ] as const;
+
   return (
-    <div className="teaser-container">
-      <div className="teaser-content">
-        <div className="teaser-header">
-          <h1 className="teaser-title">I'm Working on Something</h1>
-          <p className="teaser-subtitle">A Personal Project Just For You</p>
-        </div>
+    <main className={`teaser-shell ${isUnlocking ? "is-unlocking" : ""}`}>
+      <a className="skip-link" href="#teaser-content">Skip to the countdown</a>
+      <div className="teaser-orb teaser-orb-one" aria-hidden="true" />
+      <div className="teaser-orb teaser-orb-two" aria-hidden="true" />
 
-        <div className="teaser-message">
-          <p className="teaser-text">
-            I've been spending time on a special personal project that I think you'll really enjoy. 
-            It's something I'm creating with care and attention to detail.
-          </p>
-          <p className="teaser-text">
-            I can't reveal what it is yet, but I wanted you to know that something exciting is coming your way soon!
-          </p>
-        </div>
+      <div className="teaser-frame">
+        <header className="teaser-topline" aria-label="Birthday keepsake details">
+          <span className="topline-mark" aria-hidden="true">M / 18</span>
+          <span>A small birthday keepsake</span>
+          <span className="topline-rule" aria-hidden="true" />
+          <span>For Mariam</span>
+        </header>
 
-        <div className="teaser-hints">
-          <button 
-            className="teaser-button"
-            onClick={() => setShowDetails(!showDetails)}
-          >
-            {showDetails ? "Hide Hints" : "Want a Hint?"}
-          </button>
+        <div className="teaser-layout" id="teaser-content">
+          <section className="teaser-intro" aria-labelledby="teaser-title">
+            <p className="eyebrow">Before the candles are lit</p>
+            <h1 id="teaser-title">Something made <em>just</em> for you.</h1>
+            <p className="teaser-lede">
+              Not a grand production. Just a little corner of the internet, made slowly and with care, waiting for the right moment to open.
+            </p>
+            <div className="teaser-note" role="note">
+              <span className="note-line" aria-hidden="true" />
+              <p>Keep this page somewhere safe. The best part is almost here.</p>
+            </div>
+          </section>
 
-          {showDetails && (
-            <div className="hints-container">
-              <div className="hint">
-                <span className="hint-icon">✨</span>
-                <p>It's something interactive and fun</p>
+          <aside className="countdown-panel" aria-labelledby="countdown-title">
+            <div className="panel-kicker">
+              <span className="panel-dot" aria-hidden="true" />
+              <span id="countdown-title">The door opens in</span>
+            </div>
+
+            <div className="countdown-timer" role="timer" aria-live="polite" aria-atomic="true">
+              {countdownParts.map(([value, label], index) => (
+                <div className="countdown-unit" key={label}>
+                  <span className="countdown-value">{String(value).padStart(index === 0 ? 1 : 2, "0")}</span>
+                  <span className="countdown-label">{label}</span>
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className="hint-trigger"
+              onClick={() => setShowDetails((visible) => !visible)}
+              aria-expanded={showDetails}
+              aria-controls="hint-list"
+            >
+              <span>{showDetails ? "Close the little hints" : "A little hint"}</span>
+              <span className="hint-trigger-icon" aria-hidden="true">{showDetails ? "−" : "+"}</span>
+            </button>
+
+            {showDetails && (
+              <div className="hint-list" id="hint-list">
+                <p><span>01</span> It is interactive, but not complicated.</p>
+                <p><span>02</span> It was made with you in mind.</p>
+                <p><span>03</span> It is meant to make you smile.</p>
               </div>
-              <div className="hint">
-                <span className="hint-icon">💝</span>
-                <p>It's personalized just for you</p>
-              </div>
-              <div className="hint">
-                <span className="hint-icon">🎉</span>
-                <p>It will make you smile</p>
-              </div>
-            </div>
-          )}
-        </div>
+            )}
 
-        <div className="countdown-container">
-          <p className="countdown-label">The Big Reveal In:</p>
-          <div className="countdown-timer">
-            <div className="countdown-item">
-              <span className="countdown-value">{countdown.days}</span>
-              <span className="countdown-label-small">Days</span>
+            <div className="panel-footer">
+              <span>April 29, 2026</span>
+              <span className="footer-line" aria-hidden="true" />
+              <span>sweet 18</span>
             </div>
-            <span className="countdown-separator">:</span>
-            <div className="countdown-item">
-              <span className="countdown-value">{countdown.hours.toString().padStart(2, '0')}</span>
-              <span className="countdown-label-small">Hours</span>
-            </div>
-            <span className="countdown-separator">:</span>
-            <div className="countdown-item">
-              <span className="countdown-value">{countdown.minutes.toString().padStart(2, '0')}</span>
-              <span className="countdown-label-small">Minutes</span>
-            </div>
-            <span className="countdown-separator">:</span>
-            <div className="countdown-item">
-              <span className="countdown-value">{countdown.seconds.toString().padStart(2, '0')}</span>
-              <span className="countdown-label-small">Seconds</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="teaser-cta">
-          <p className="teaser-cta-text">
-            Stay tuned! The big reveal is coming soon...
-          </p>
-          <div className="teaser-dots">
-            <span className="dot"></span>
-            <span className="dot"></span>
-            <span className="dot"></span>
-          </div>
-        </div>
-
-        <div className="teaser-footer">
-          <p className="footer-text">
-            In the meantime, keep an eye on your inbox for updates! 👀
-          </p>
+          </aside>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

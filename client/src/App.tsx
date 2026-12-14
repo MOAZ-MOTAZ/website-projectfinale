@@ -1,41 +1,28 @@
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
-
+import { useEffect, useState } from "react";
 import ErrorBoundary from "./components/ErrorBoundary";
-import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
-import Lock from "./pages/Lock";
-
+import NotFound from "./pages/NotFound";
 import Teaser from "./pages/Teaser";
+import { getAppPath } from "./lib/navigation";
 
 function Router() {
-  return (
-    <Switch>
-      <Route path={"/"} component={Teaser} />
-      <Route path={"/lock"} component={Lock} />
-      <Route path={"/home"} component={Home} />
+  const [path, setPath] = useState(() => getAppPath());
 
-      <Route path={"/404"} component={NotFound} />
-      <Route component={NotFound} />
-    </Switch>
-  );
+  useEffect(() => {
+    const handleLocationChange = () => setPath(getAppPath());
+    window.addEventListener("popstate", handleLocationChange);
+    return () => window.removeEventListener("popstate", handleLocationChange);
+  }, []);
+
+  if (path === "/" || path === "/lock") return <Teaser />;
+  if (path === "/home") return <Home />;
+  return <NotFound />;
 }
 
-function App() {
+export default function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-      >
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-        </TooltipProvider>
-      </ThemeProvider>
+      <Router />
     </ErrorBoundary>
   );
 }
-
-export default App;

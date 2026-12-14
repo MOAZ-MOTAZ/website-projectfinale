@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Redirecting…</title>
+  </head>
+  <body>
+    <script>
+      (function redirectToAppRoot() {
+        var base = "/birthday-gift/";
+        var path = window.location.pathname;
+        var relative = path.indexOf(base) === 0 ? path.slice(base.length) : path.replace(/^\/+/, "");
+        var query = window.location.search ? "&q=" + encodeURIComponent(window.location.search) : "";
+        window.location.replace(base + "?p=/" + encodeURIComponent(relative) + query + window.location.hash);
+      })();
+    </script>
+  </body>
+</html>
