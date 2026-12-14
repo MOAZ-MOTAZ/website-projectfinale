@@ -7,6 +7,7 @@ import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { vitePluginManusRuntime } from "vite-plugin-manus-runtime";
 
 const PROJECT_ROOT = import.meta.dirname;
+const configuredBase = process.env.VITE_BASE_PATH;
 const LOG_DIR = path.join(PROJECT_ROOT, ".manus-logs");
 const MAX_LOG_SIZE_BYTES = 1 * 1024 * 1024;
 const TRIM_TARGET_BYTES = Math.floor(MAX_LOG_SIZE_BYTES * 0.6);
@@ -78,7 +79,7 @@ function vitePluginManusDebugCollector(): Plugin {
 }
 
 export default defineConfig(({ command }) => ({
-  base: command === "serve" ? "/" : "/birthday-gift/",
+  base: configuredBase ?? (command === "serve" ? "/" : "/birthday-gift/"),
   plugins: [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector()],
   resolve: {
     alias: {
